@@ -1,18 +1,25 @@
 import os
 from dotenv import load_dotenv
-from flask import Flask, render_template, request, send_file
+from flask import Flask, render_template, request, send_file, redirect, url_for, flash
 from reportlab.pdfgen import canvas
+from flask_mail import Mail, Message
 from io import BytesIO
 
 load_dotenv()
+print(os.getenv("GROQ_API_KEY")[:15])
 
-from agents.requirement_analyst import analyze
-from agents.project_manager import plan
-from agents.developer import develop
-from agents.tester import test
-from agents.documentation import document
+from agents.ai_agent import generate_project
 
 app = Flask(__name__)
+app.secret_key = "project_secret_key"
+
+app.config["MAIL_SERVER"] = "smtp.gmail.com"
+app.config["MAIL_PORT"] = 587
+app.config["MAIL_USE_TLS"] = True
+app.config["MAIL_USERNAME"] = os.getenv("GMAIL_USER")
+app.config["MAIL_PASSWORD"] = os.getenv("GMAIL_PASSWORD")
+
+mail = Mail(app)
 
 latest_report = {}
 
@@ -30,11 +37,16 @@ def analyze_project():
     requirement = request.form["requirement"]
 
     try:
-        requirement_data = analyze(requirement)
-        project_data = plan(requirement)
-        developer_data = develop(requirement)
-        tester_data = test(requirement)
-        documentation_data = document(requirement)
+        data = generate_project(requirement)
+
+        requirement_data = data["Requirement"]
+        project_data = data["Project"]
+        developer_data = data["Developer"]
+        tester_data = data["Tester"]
+
+        documentation_data = {
+            "Documents": data["Documentation"]["Sections"]
+        }
 
     except Exception as e:
         return f"""
@@ -50,12 +62,6 @@ def analyze_project():
         "tester_data": tester_data,
         "documentation_data": documentation_data
     }
-
-    print(requirement_data)
-    print(project_data)
-    print(developer_data)
-    print(tester_data)
-    print(documentation_data)
 
     return render_template(
         "result.html",
@@ -176,6 +182,61 @@ def download():
         mimetype="application/pdf"
     )
 
+@app.route("/send_email", methods=["POST"])
+def send_email():
 
+    global latest_report
+
+    email = request.form["email"]
+
+    buffer = BytesIO()
+    pdf = canvas.Canvas(buffer)
+
+    y = 800
+
+    pdf.setTitle("AI Software Development Report")
+
+    pdf.setFont("Helvetica-Bold", 18)
+    pdf.drawString(50, y, "AI Software Development Team Report")
+
+    y -= 40
+
+    pdf.setFont("Helvetica", 12)
+    pdf.drawString(
+        50,
+        y,
+        "Project: " + latest_report.get("requirement", "")
+    )
+
+    y -= 30
+
+    pdf.drawString(
+        50,
+        y,
+        "Timeline: " + latest_report["project_data"]["Timeline"]
+    )
+
+    pdf.save()
+    buffer.seek(0)
+
+    msg = Message(
+        subject="AI Software Development Report",
+        sender=app.config["MAIL_USERNAME"],
+        recipients=[email]
+    )
+
+    msg.body = "Please find the attached AI generated project report."
+
+    msg.attach(
+        "AI_Project_Report.pdf",
+        "application/pdf",
+        buffer.read()
+    )
+
+    mail.send(msg)
+
+    flash("Email sent successfully!", "success")
+
+    return redirect(url_for("home"))
 if __name__ == "__main__":
     app.run(debug=True)

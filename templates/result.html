@@ -296,31 +296,28 @@ Download your AI generated project report.
 
 </a>
 
-<button
-class="btn btn-success m-2"
-onclick="showEmailBox()">
-
-📧 Send to Email
-
+<button class="btn btn-success m-2" onclick="showEmailBox()">
+    📧 Send to Email
 </button>
 
-<div id="emailBox" style="display:none;">
+<div id="emailBox" style="display:none;margin-top:20px;">
 
-<br>
+<form action="/send_email" method="POST">
 
 <input
 type="email"
+name="email"
 class="form-control"
-placeholder="Enter Email Address">
+placeholder="Enter Email Address"
+required>
 
 <br>
 
-<button
-class="btn btn-success">
-
-Send Report
-
+<button type="submit" class="btn btn-success">
+    📤 Send Report
 </button>
+
+</form>
 
 </div>
 

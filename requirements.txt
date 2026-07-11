@@ -4,3 +4,4 @@ google-generativeai
 python-dotenv
 reportlab
 Flask-Mail
+groq

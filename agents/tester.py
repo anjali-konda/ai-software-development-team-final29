@@ -18,21 +18,30 @@ You are a Software QA Tester.
 Project:
 {requirement}
 
-Return ONLY valid JSON.
+Generate ONLY 5 short software test case names.
+
+Rules:
+- Return ONLY valid JSON.
+- Do NOT include id.
+- Do NOT include steps.
+- Do NOT include expected_result.
+- Each test case maximum 5 words.
+
+Example:
 
 {{
-"Test Cases":[
-"Test Case 1",
-"Test Case 2",
-"Test Case 3",
-"Test Case 4",
-"Test Case 5"
-]
+    "Test Cases":[
+        "User Login Test",
+        "Registration Test",
+        "Payment Test",
+        "Search Function Test",
+        "Logout Test"
+    ]
 }}
 """
 
     response = model.generate_content(prompt)
 
-    text = response.text.replace("```json","").replace("```","").strip()
+    text = response.text.replace("```json", "").replace("```", "").strip()
 
     return json.loads(text)
