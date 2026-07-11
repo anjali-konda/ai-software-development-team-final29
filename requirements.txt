@@ -1,6 +1,5 @@
 Flask
 gunicorn
-google-generativeai
 python-dotenv
 reportlab
 Flask-Mail
